@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combo Color Studio</title>
+<meta name="claude:search" content="A color editor for osu! skin.ini combo colours. Edit up to eight RGB or hex colours, adjust brightness, tint, saturation, hue, pastel and blends, generate palettes, import pasted lists, and copy Combo1: r,g,b lines. Also called a combo color creator or palette tool.">
+<style>
+:root{--bg:#f4f3f1;--sf:#fff;--tx:#1d1c1a;--mu:#77736d;--bd:#dcd8d1;--ac:#5b3fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141318;--sf:#1e1d24;--tx:#eeecf2;--mu:#9a96a5;--bd:#34323d;--ac:#a08cff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141318;--sf:#1e1d24;--tx:#eeecf2;--mu:#9a96a5;--bd:#34323d;--ac:#a08cff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h1 small{display:block;font-size:13px;font-weight:400;color:var(--mu);margin-top:2px}
+h2{font-size:14px;margin:0 0 10px}
+.g{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:880px){.g{grid-template-columns:1.2fr 1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.p{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac);min-width:0;width:100%}
+input[type=color]{padding:1px;height:30px;width:42px}
+input[type=checkbox]{padding:0}
+input[type=number]{width:58px}
+textarea{width:100%;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:10px}
+.c{border:1px solid var(--bd);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.sw{height:64px;border-radius:6px;position:relative;box-shadow:inset 0 0 0 1px #0002}
+.o{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:5px;border:2px solid #fff;box-shadow:0 0 0 1px #0003;display:none}
+.r{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.r label{display:flex;gap:6px;align-items:center;font-weight:600}
+.r button{padding:1px 7px}
+.ch{display:grid;grid-template-columns:12px 1fr 58px;gap:6px;align-items:center}.ch b{font-size:12px;color:var(--mu)}
+.hx{width:84px;font-family:ui-monospace,Menlo,Consolas,monospace}
+#pv{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-radius:9px;margin-top:10px}
+#pv i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:3px solid #fff;font:700 17px system-ui;font-style:normal;color:#fff;text-shadow:0 1px 3px #0009;box-shadow:0 0 0 1px #0004}
+.tr{display:grid;grid-template-columns:1fr 46px auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.tr:first-child{border-top:0}.tr span{grid-column:1/-1;font-weight:600}
+.tr output{font-variant-numeric:tabular-nums;color:var(--mu);text-align:right}
+.mu{color:var(--mu);font-size:13px}
+[hidden]{display:none!important}#pv canvas{display:block}.fl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mu)}.fl input[type=file]{max-width:100%}
+</style></head><body><div class="w">
+<header><h1>Combo Color Studio<small>Build and tune osu! skin.ini combo colours</small></h1>
+<div class="row"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="base" title="Save the current colors as the comparison baseline">Set baseline</button><button data-a="reset">Back to baseline</button></div></header>
+<div class="g"><div class="col">
+<section class="p"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Palette</h2><div class="row"><button data-a="all">Select all</button><button data-a="none">Select none</button><button data-a="add" id="ad">Add color</button></div></div>
+<p class="mu" style="margin:6px 0 0">Tick colors to edit only those. Square in a swatch corner = baseline color. Ctrl+Z undoes.</p><div id="pal"></div></section>
+<section class="p"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Preview</h2><label class="row mu">Background <input type="color" id="pb" value="#1d1d2b"></label></div><div class="row" style="margin-top:10px;align-items:flex-end"><label class="fl">Hitcircle (png)<input type="file" id="fh" accept="image/*"></label><label class="fl">Hitcircle overlay (png)<input type="file" id="fo" accept="image/*"></label><button data-a="clr">Use placeholder</button></div><div class="row" style="margin-top:8px"><label class="fl" style="flex:1 1 130px">Size<input type="range" id="hs" min="40" max="160" value="90"></label><label class="fl" style="flex:1 1 130px">Opacity<input type="range" id="ho" min="20" max="100" value="100"></label><label class="row mu"><input type="checkbox" id="nm" checked> Numbers</label><label class="row mu"><input type="checkbox" id="ab" checked> Overlay above number</label></div><div id="pv"></div><p class="mu" style="margin:8px 0 0">osu! multiplies hitcircle.png by the combo color: white pixels show the full color, gray ones come out darker, transparent ones stay see-through. The overlay is drawn on top and is never tinted. Numbers here use a plain font, not your default-N images. Imported images stay in this tab only.</p></section>
+<section class="p"><h2>Export</h2><div class="row" style="margin-bottom:8px"><select id="fm"><option value="0">Combo lines</option><option value="1">With [Colours] header</option><option value="2">Hex list</option><option value="3">CSS rgb()</option></select><button class="pri" id="cp">Copy</button></div><textarea id="ex" rows="9" readonly></textarea></section>
+</div><div class="col">
+<section class="p"><h2>Adjust <span class="mu" style="font-weight:400">· applies to <b id="sc"></b></span></h2><div class="row mu" id="ps" hidden><span id="pt"></span><button data-a="cancel">Cancel preview</button></div><div id="tl"></div>
+<div class="row" style="border-top:1px solid var(--bd);padding-top:10px"><button data-a="max">Max brightness</button><button data-a="inv">Invert</button><button data-a="sort">Sort by hue</button><button data-a="rev">Reverse order</button></div></section>
+<section class="p"><h2>Generate</h2><div class="row"><label class="mu">Colors <input type="number" id="gn" value="8" min="1" max="8" style="width:50px"></label><label class="mu">Start hue <input type="number" id="gh" value="0" min="0" max="360" style="width:62px"></label></div>
+<div class="row" style="margin-top:8px"><label class="mu" style="flex:1 1 140px">Saturation <input type="range" id="gs" min="0" max="100" value="80"></label><label class="mu" style="flex:1 1 140px">Lightness <input type="range" id="gl" min="10" max="95" value="65"></label></div>
+<div class="row" style="margin-top:8px"><button class="pri" data-a="gen">Hue wheel</button><button data-a="rnd">Random</button></div></section>
+<section class="p"><h2>Import</h2><textarea id="im" rows="5" placeholder="Paste anything: Combo1: 255,100,130 / 255 209 220 / #ffd1dc"></textarea><div class="row" style="margin-top:8px"><button class="pri" data-a="imp">Replace palette</button><button data-a="app">Append</button></div></section>
+</div></div></div>
+<script>
+const $=s=>document.querySelector(s),MAX=8,cl=x=>Math.max(0,Math.min(255,Math.round(+x||0))),cp=a=>a.map(c=>[...c]);
+const hex=c=>'#'+c.map(x=>cl(x).toString(16).padStart(2,'0')).join('');
+const unhex=h=>{h=h.replace('#','');if(h.length==3)h=[...h].map(x=>x+x).join('');return/^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.substr(i,2),16)):null};
+function toHSL([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=M==r?((g-b)/d+6)%6:M==g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,Math.max(0,Math.min(1,s)),l]}
+function fromHSL(h,s,l){h=(h%360+360)%360;s=Math.max(0,Math.min(1,s));const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,[r,g,b]=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h/60)%6];return[r+m,g+m,b+m].map(v=>cl(v*255))}
+let cols=[[255,107,107],[255,165,89],[255,222,89],[126,230,126],[89,214,200],[89,168,255],[150,120,255],[245,120,220]],base=cp(cols),hist=[],redo=[],dirty=false,sel=new Set();
+try{const d=JSON.parse(localStorage.getItem('ccs'));if(d&&d.cols&&d.cols.length){cols=d.cols;base=d.base||cp(d.cols)}}catch(e){}
+const pal=$('#pal');
+let live=null,lt=0;const vc=()=>live||cols,IM={hc:null,ov:null};
+function ph(k,d){const o=document.createElement('canvas');o.width=o.height=d;const x=o.getContext('2d'),m=d/2;if(k=='hc'){const g=x.createRadialGradient(m,m,d*.1,m,m,m*.94);g.addColorStop(0,'#fff');g.addColorStop(1,'#cfcfcf');x.fillStyle=g;x.beginPath();x.arc(m,m,m*.94,0,7);x.fill()}else{x.strokeStyle='#fff';x.lineWidth=d*.07;x.beginPath();x.arc(m,m,m*.9,0,7);x.stroke()}return o}
+function tint(img,c,d){const o=document.createElement('canvas');o.width=o.height=d;const x=o.getContext('2d');x.drawImage(img,0,0,d,d);const id=x.getImageData(0,0,d,d),p=id.data;for(let k=0;k<p.length;k+=4){p[k]=p[k]*c[0]/255;p[k+1]=p[k+1]*c[1]/255;p[k+2]=p[k+2]*c[2]/255}x.putImageData(id,0,0);return o}
+function draw(){const P=$('#pv'),d=+$('#hs').value*2,n=$('#nm').checked,up=$('#ab').checked,hc=IM.hc||ph('hc',d),ov=IM.ov||ph('ov',d);P.style.background=$('#pb').value;P.innerHTML='';
+vc().forEach((c,i)=>{const k=document.createElement('canvas');k.width=k.height=d;k.style.width=k.style.height=d/2+'px';k.style.opacity=$('#ho').value/100;const x=k.getContext('2d');
+const num=()=>{if(!n)return;x.fillStyle='#fff';x.strokeStyle='#0008';x.lineWidth=d*.03;x.font=`700 ${d*.4}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.strokeText(String(i+1),d/2,d/2);x.fillText(String(i+1),d/2,d/2)};
+x.drawImage(tint(hc,c,d),0,0);if(up){num();x.drawImage(ov,0,0,d,d)}else{x.drawImage(ov,0,0,d,d);num()}P.appendChild(k)})}
+function pre(i){const v=+$('#s'+i).value,ts=targets();lt=i;live=cols.map((c,k)=>ts.includes(k)?T[i][5](c,v).map(cl):c);$('#ps').hidden=false;$('#pt').textContent='Previewing '+T[i][0].split(/[ (:]/)[0]+' '+(v>0?'+':'')+v+T[i][1]+' on '+(ts.length==cols.length?'all colors':ts.length+' selected')+' · Apply to keep';cols.forEach((_,k)=>upd(k));out()}
+const T=[['Brightness (multiply)','%',-90,200,25,(c,v)=>c.map(x=>x*(1+v/100))],
+['Tint: toward white (+) or black (−)','%',-100,100,15,(c,v)=>v>0?c.map(x=>x+(255-x)*v/100):c.map(x=>x*(1+v/100))],
+['Saturation','%',-100,100,20,(c,v)=>{const[h,s,l]=toHSL(c);return fromHSL(h,s+(v>0?(1-s)*v/100:s*v/100),l)}],
+['Hue shift','°',-180,180,30,(c,v)=>{const[h,s,l]=toHSL(c);return fromHSL(h+v,s,l)}],
+['Pastel','%',0,100,60,(c,v)=>{const[h,s,l]=toHSL(c),a=v/100;return fromHSL(h,s*(1-.35*a),l+(.85-l)*a)}],
+['Blend toward picked color','%',0,100,30,(c,v)=>{const t=unhex($('#bl').value);return c.map((x,i)=>x+(t[i]-x)*v/100)}]];
+$('#tl').innerHTML=T.map((t,i)=>`<div class="tr"><span>${t[0]}${i==5?' <input type="color" id="bl" value="#ffffff">':''}</span><input type="range" min="${t[2]}" max="${t[3]}" value="${t[4]}" id="s${i}"><output id="v${i}">${t[4]}${t[1]}</output><button data-t="${i}">Apply</button></div>`).join('');
+T.forEach((t,i)=>{$('#s'+i).oninput=()=>{$('#v'+i).textContent=$('#s'+i).value+t[1];pre(i)}});$('#bl').oninput=()=>pre(5);
+const targets=()=>{const a=[...sel].filter(i=>i<cols.length).sort((x,y)=>x-y);return a.length?a:cols.map((_,i)=>i)};
+const touch=()=>{if(!dirty){hist.push(cp(cols));if(hist.length>100)hist.shift();redo=[];dirty=true}};
+const mutate=f=>{touch();dirty=false;f();build()};
+const ap=fn=>{const ts=targets();mutate(()=>ts.forEach(i=>cols[i]=fn(cols[i]).map(cl)))};
+function build(){live=null;$('#ps').hidden=true;sel=new Set([...sel].filter(i=>i<cols.length));
+pal.innerHTML=cols.map((c,i)=>`<div class="c" data-i="${i}"><div class="sw"><span class="o"></span></div><div class="r"><label><input type="checkbox" class="sel" ${sel.has(i)?'checked':''}> Combo${i+1}</label><button data-a="x" title="Delete" aria-label="Delete Combo${i+1}">✕</button></div>${['R','G','B'].map((n,k)=>`<div class="ch"><b>${n}</b><input type="range" min="0" max="255" data-k="${k}"><input type="number" min="0" max="255" data-k="${k}"></div>`).join('')}<div class="r"><input class="hx" maxlength="7" aria-label="Hex"><input type="color" class="cpk" aria-label="Picker"></div></div>`).join('');
+cols.forEach((_,i)=>upd(i));$('#ad').disabled=cols.length>=MAX;out();tl()}
+function upd(i,skip){const el=pal.children[i],c=cols[i],h=hex(c),b=base[i],o=el.querySelector('.o');el.querySelector('.sw').style.background=hex(vc()[i]);
+const diff=b&&b.some((x,k)=>x!=c[k]);o.style.display=diff?'block':'none';if(b)o.style.background=hex(b);
+el.querySelectorAll('[data-k]').forEach(n=>{if(n!==skip)n.value=c[n.dataset.k]});
+const x=el.querySelector('.hx'),p=el.querySelector('.cpk');if(x!==skip)x.value=h;if(p!==skip)p.value=h}
+function out(){const f=$('#fm').value,L=cols.map((c,i)=>f<2?`Combo${i+1}: ${c.join(',')}`:f==2?hex(c).toUpperCase():`rgb(${c.join(', ')})`);
+$('#ex').value=(f==1?'[Colours]\n':'')+L.join('\n');draw();
+try{localStorage.setItem('ccs',JSON.stringify({cols,base}))}catch(e){}}
+const tl=()=>{const n=[...sel].filter(i=>i<cols.length).length;$('#sc').textContent=n?n+' selected':'all colors'};
+function h(e){const t=e.target,card=t.closest('.c');if(!card)return;const i=+card.dataset.i;
+if(t.classList.contains('sel')){t.checked?sel.add(i):sel.delete(i);tl();if(live)pre(lt);return}
+let c=[...cols[i]];
+if(t.dataset.k!==undefined)c[+t.dataset.k]=cl(t.value);
+else if(t.classList.contains('hx')){const v=unhex(t.value);if(!v)return;c=v}
+else if(t.type=='color')c=unhex(t.value);else return;
+touch();cols[i]=c;if(live){live=null;$('#ps').hidden=true;cols.forEach((_,k)=>k!=i&&upd(k))}upd(i,e.type=='change'?null:t);if(e.type=='change')dirty=false;out()}
+pal.addEventListener('input',h);pal.addEventListener('change',h);
+$('#fm').onchange=out;$('#pb').oninput=out;
+const parse=t=>t.split(/\n|;/).map(l=>l.replace(/combo\s*\d+\s*[:=]?/i,'')).map(l=>{let m=l.match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);if(m)return unhex(m[1]);m=l.match(/(\d{1,3})\D+(\d{1,3})\D+(\d{1,3})/);return m&&[m[1],m[2],m[3]].map(cl)}).filter(Boolean);
+const ACT={
+undo(){if(hist.length){redo.push(cp(cols));cols=hist.pop();build()}},
+redo(){if(redo.length){hist.push(cp(cols));cols=redo.pop();build()}},
+base(){base=cp(cols);build()},reset(){mutate(()=>cols=cp(base))},
+all(){sel=new Set(cols.map((_,i)=>i));build()},none(){sel.clear();build()},
+add(){if(cols.length<MAX)mutate(()=>cols.push([...cols[cols.length-1]||[200,200,200]]))},
+x(b){const i=+b.closest('.c').dataset.i;if(cols.length>1)mutate(()=>{cols.splice(i,1);sel.clear()})},
+max(){ap(c=>{const m=Math.max(...c)||1;return c.map(x=>x*255/m)})},
+inv(){ap(c=>c.map(x=>255-x))},
+sort(){mutate(()=>{cols.sort((a,b)=>toHSL(a)[0]-toHSL(b)[0]);sel.clear()})},
+rev(){mutate(()=>{cols.reverse();sel.clear()})},
+clr(){IM.hc=IM.ov=null;$('#fh').value=$('#fo').value='';draw()},
+cancel(){live=null;$('#ps').hidden=true;cols.forEach((_,k)=>upd(k));out()},
+gen(){const n=Math.max(1,Math.min(MAX,+$('#gn').value||8)),s=$('#gs').value/100,l=$('#gl').value/100,h0=+$('#gh').value||0;mutate(()=>{cols=Array.from({length:n},(_,i)=>fromHSL(h0+360*i/n,s,l));sel.clear()})},
+rnd(){$('#gh').value=Math.random()*360|0;$('#gs').value=60+Math.random()*30|0;$('#gl').value=55+Math.random()*22|0;ACT.gen()},
+imp(){const p=parse($('#im').value);if(p.length)mutate(()=>{cols=p.slice(0,MAX);sel.clear()})},
+app(){const p=parse($('#im').value);if(p.length)mutate(()=>cols=cols.concat(p).slice(0,MAX))}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.t!==undefined){const i=b.dataset.t;ap(c=>T[i][5](c,+$('#s'+i).value));return}
+if(ACT[b.dataset.a])ACT[b.dataset.a](b)});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();e.shiftKey?ACT.redo():ACT.undo()}});
+$('#cp').onclick=async()=>{const t=$('#ex'),b=$('#cp');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();try{document.execCommand('copy')}catch(_){}}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)};
+const ld=(s,k)=>$(s).onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{IM[k]=im;draw()};im.src=r.result};r.readAsDataURL(f)};ld('#fh','hc');ld('#fo','ov');
+['#hs','#ho','#nm','#ab'].forEach(s=>{$(s).addEventListener('input',draw);$(s).addEventListener('change',draw)});
+build();
+</script></body></html>
